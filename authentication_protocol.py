@@ -1,6 +1,5 @@
 from nintendo.nex import rmc, kerberos, authentication, common
 import secrets
-import datetime
 from typing import Callable
 
 
@@ -54,9 +53,11 @@ class CommonAuthenticationServer(authentication.AuthenticationServer):
 
         return ticket.encrypt(user_key, self.settings)
 
-    def get_special_user(self, pid: int):
+    def get_special_user(self, pid: int) -> str | None:
         for u in self.special_users:
             if u.pid == pid:
+                return u
+            if u.name == pid:
                 return u
 
     def get_user_from_pid(self, pid: int):
@@ -68,11 +69,13 @@ class CommonAuthenticationServer(authentication.AuthenticationServer):
             pass
 
     # ============= Method implementations  =============
-
     async def login(self, client, username):
         print("User trying to log in:", username)
 
-        user = self.get_user_from_pid(int(username))
+        if username == "guest":
+            user = self.get_special_user(username)
+        else:
+            user = self.get_user_from_pid(int(username))
         if not user:
             raise common.RMCError("RendezVous::InvalidUsername")
 
@@ -95,8 +98,8 @@ class CommonAuthenticationServer(authentication.AuthenticationServer):
         conn_data = authentication.RVConnectionData()
         conn_data.main_station = url
         conn_data.special_protocols = []
-        conn_data.special_station = common.StationURL()
-        conn_data.server_time = common.DateTime.fromtimestamp(datetime.datetime.utcnow().timestamp())
+        conn_data.special_station = ""
+        conn_data.server_time = common.DateTime.now()
 
         response = rmc.RMCResponse()
         response.result = error
@@ -133,7 +136,7 @@ class CommonAuthenticationServer(authentication.AuthenticationServer):
         conn_data.main_station = url
         conn_data.special_protocols = []
         conn_data.special_station = common.StationURL()
-        conn_data.server_time = common.DateTime.fromtimestamp(datetime.datetime.utcnow().timestamp())
+        conn_data.server_time = common.DateTime.now()
 
         response = rmc.RMCResponse()
         response.result = error
